@@ -1,6 +1,6 @@
 # Overview
 
-This mod allows for easily adding icons to the board for weapon attacks. This was originally created by [Lemonymous here](https://github.com/Lemonymous/ITB-LemonymousMods/blob/master/scripts/libs/weaponPreview.lua) and then I updated it to support adding images in skill build events/hooks via the executeWithState fn and then adding two click weapon support.
+This library allows for easily adding icons to the board for weapon attacks. This was originally created by [Lemonymous here](https://github.com/Lemonymous/ITB-LemonymousMods/blob/master/scripts/libs/weaponPreview.lua) and then I updated it to support adding images in skill build events/hooks via the executeWithState fn and then adding two click weapon support.
 
 Any issues or concerns? Join the [Redacted Rice Discord](https://discord.gg/CNjTVrpN4v) and @Das Keifer
 
