@@ -1,6 +1,6 @@
 # Overview
 
-This library allows for easily adding icons to the board for weapon attacks. This was originally created by [Lemonymous here](https://github.com/Lemonymous/ITB-LemonymousMods/blob/master/scripts/libs/weaponPreview.lua) and then I updated it to support adding images in skill build events/hooks via the executeWithState fn and then adding two click weapon support.
+This library allows for easily adding icons to the board for weapon attacks. This was originally created by [Lemonymous here](https://github.com/Lemonymous/ITB-LemonymousMods/blob/master/scripts/libs/weaponPreview.lua) and then I updated it to support adding images in skill build events/hooks via the executeWithState fn, adding two click weapon support, and multi-icon grouping and tooltips.
 
 Any issues or concerns? Join the [Redacted Rice Discord](https://discord.gg/CNjTVrpN4v) and @Das Keifer
 
@@ -20,16 +20,21 @@ Any issues or concerns? Join the [Redacted Rice Discord](https://discord.gg/CNjT
     * [ClearMarks](#ClearMarks)
     * [ExecuteWithState](#ExecuteWithState)
     * [GetQueuedSkillEffectMarker](#GetQueuedSkillEffectMarker)
+    * [GetQueuedFinalEffectMarker](#GetQueuedFinalEffectMarker)
     * [GetSkillEffectMarker](#GetSkillEffectMarker)
     * [GetFinalEffectMarker](#GetFinalEffectMarker)
+    * [GetGroupData](#GetGroupData)
     * [GetTargetAreaMarker](#GetTargetAreaMarker)
     * [GetSecondTargetAreaMarker](#GetSecondTargetAreaMarker)
     * [IsQueuedSkillEffectMarker](#IsQueuedSkillEffectMarker)
+    * [IsQueuedFinalEffectMarker](#IsQueuedFinalEffectMarker)
     * [IsSkillEffectMarker](#IsSkillEffectMarker)
     * [IsFinalEffectMarker](#IsFinalEffectMarker)
     * [IsTargetAreaMarker](#IsTargetAreaMarker)
     * [IsSecondTargetAreaMarker](#IsSecondTargetAreaMarker)
+    * [RegisterGroup](#RegisterGroup)
     * [ResetQueuedSkillEffectTimer](#ResetQueuedSkillEffectTimer)
+    * [ResetQueuedFinalEffectTimer](#ResetQueuedFinalEffectTimer)
     * [ResetSkillEffectTimer](#ResetSkillEffectTimer)
     * [ResetFinalEffectTimer](#ResetFinalEffectTimer)
     * [ResetTargetAreaTimer](#ResetTargetAreaTimer)
@@ -40,11 +45,15 @@ Any issues or concerns? Join the [Redacted Rice Discord](https://discord.gg/CNjT
     * [STATE_SKILL_EFFECT](#STATE_SKILL_EFFECT)
     * [STATE_TARGET_AREA](#STATE_TARGET_AREA)
     * [STATE_QUEUED_SKILL](#STATE_QUEUED_SKILL)
+    * [STATE_QUEUED_FINAL_EFFECT](#STATE_QUEUED_FINAL_EFFECT)
     * [STATE_FINAL_EFFECT](#STATE_FINAL_EFFECT)
     * [STATE_SECOND_TARGET_AREA](#STATE_SECOND_TARGET_AREA)
+    * [DEFAULT_MULTI_ICON](#DEFAULT_MULTI_ICON)
 * [events](#events)
     * [onQueuedSkillEffectHidden](#onQueuedSkillEffectHidden)
     * [onQueuedSkillEffectShown](#onQueuedSkillEffectShown)
+    * [onQueuedFinalEffectHidden](#onQueuedFinalEffectHidden)
+    * [onQueuedFinalEffectShown](#onQueuedFinalEffectShown)
     * [onSkillEffectHidden](#onSkillEffectHidden)
     * [onSkillEffectShown](#onSkillEffectShown)
     * [onFinalEffectHidden](#onFinalEffectHidden)
@@ -104,13 +113,15 @@ By default the `preview` will be looping. This can be disabled with [SetLooping]
 
 ## `AddAnimation`
 
-- `void` &nbsp; `weaponPreview:AddAnimation(point, animation, delay)`
+- `void` &nbsp; `weaponPreview:AddAnimation(point, animation, delay, groupId, description)`
 
 | Argument name | Type | Description |
 |---------------|------|-------------|
 | `point` | Point | The location on the board to add the animation |
 | `animation` | string | The name of the animation in the `ANIMS` table |
 | `delay` | number | (Optional) Pass `ANIM_DELAY` to add a delay equal to the duration of this animation |
+| `groupId` | string | (Optional) Group Id so if there is more than one in the group, the multi icon will show instead |
+| `description` | string | (Optional) Description to display in the tool tip |
 
 &nbsp;
 
@@ -410,6 +421,16 @@ LOGF("Pawn with id %q, with weapon %s in weapon index %s is currently marking th
 
 &nbsp;
 
+## `GetQueuedFinalEffectMarker`
+
+- `number`, `string`, `number` &nbsp; `weaponPreview:GetQueuedFinalEffectMarker()`
+
+&nbsp;
+
+See `GetQueuedSkillEffectMarker`. This is the same thing but for Queued Final Effects (queued second clicks)
+
+&nbsp;
+
 ## `GetSkillEffectMarker`
 
 - `number`, `string`, `number` &nbsp; `weaponPreview:GetSkillEffectMarker()`
@@ -465,6 +486,16 @@ Example:
 ```lua
 LOGF("Pawn with id %q, with weapon %s in weapon index %s is currently marking the board", weaponPreview:GetFinalEffectMarker())
 ```
+
+&nbsp;
+
+## `GetGroupData`
+
+- `table|nil` — `weaponPreview:GetGroupData(groupId)`
+
+Returns the internal group registration table (`offset`, `multiIcon`, `multiIconMarkData`, `groupMultiIconKey`) or nil if not registered.
+
+See `registerGroup` for more details on returned table fields
 
 &nbsp;
 
@@ -541,6 +572,21 @@ LOGF("A queued weapon is currently marking the board: %s", weaponPreview:IsQueue
 
 &nbsp;
 
+## `IsQueuedFinalEffectMarker`
+
+- `boolean` &nbsp; `weaponPreview:IsQueuedFinalEffectMarker()`
+
+&nbsp;
+
+Returns `true` if there is currently a queued final effect weapon marking the board; otherwise `false`. A queued final effect weapon will mark the board when a unit that is queueing a two click weapon is highlighted, and there is no armed weapon marking the board with `GetSkillEffect`.
+
+Example:
+```lua
+LOGF("A queued two click weapon is currently marking the board: %s", weaponPreview:IsQueuedFinalEffectMarker())
+```
+
+&nbsp;
+
 ## `IsSkillEffectMarker`
 
 - `boolean` &nbsp; `weaponPreview:IsSkillEffectMarker()`
@@ -601,17 +647,55 @@ LOGF("An armed weapon is currently marking the board with 'GetSecondTargetArea':
 
 &nbsp;
 
+## `RegisterGroup`
+
+- `void` — `weaponPreview:RegisterGroup(groupId, offset, multiIcon, multiIconMarkData)`
+
+| Argument | Type | Description |
+|----------|------|-------------|
+| `groupId` | string | Unique group name (e.g. mod id + purpose) |
+| `offset` | Point | PosX/PosY applied to all animations in this group |
+| `multiIcon` | string | (optional) ANIMS key for consolidated multi-icon; defaults to library `DEFAULT_MULTI_ICON` |
+| `multiIconMarkData` | table | (optional) `{duration, delay, loop}` for multi-icon mark |
+
+Registers a group of icons which are functionally or logically related that when multiple should be shown instead a multi-icon will be displayed and
+will combine the individual tooltips of the icons for the multi-icon.
+
+Call once during mod `load()` before previewing grouped animations. Safe to call only once per `groupId` (subsequent calls are ignored).
+
+Example:
+```lua
+WeaponPreview:RegisterGroup("more_plus_levelup_skills", Point(-25, 11))
+```
+
+&nbsp;
+
 ## `ResetQueuedSkillEffectTimer`
 
 - `void` &nbsp; `weaponPreview:ResetQueuedSkillEffectTimer()`
 
 &nbsp;
 
-Resets the timer used to keep track of which [mark](#mark) to play during a [preview](#preview) of a queued weapon's `GetSkillEffect`.
+Resets the timer used to keep track of which [mark](#mark) to play during a [preview](#preview) of a queued weapon's `GetQueuedSkillEffect`.
 
 Example:
 ```lua
 weaponPreview:ResetQueuedSkillEffectTimer()
+```
+
+&nbsp;
+
+## `ResetQueuedFinalEffectTimer`
+
+- `void` &nbsp; `weaponPreview:ResetQueuedFinalEffectTimer()`
+
+&nbsp;
+
+Resets the timer used to keep track of which [mark](#mark) to play during a [preview](#preview) of a queued weapon's `GetQueuedFinalEffect`.
+
+Example:
+```lua
+weaponPreview:ResetQueuedFinalEffectTimer()
 ```
 
 &nbsp;
@@ -737,6 +821,16 @@ end)
 
 &nbsp;
 
+## `STATE_TARGET_AREA`
+
+- `number` — `weaponPreview.STATE_TARGET_AREA`
+
+&nbsp;
+
+Active while an armed weapon continuously previews `GetTargetArea`.
+
+&nbsp;
+
 ## `STATE_QUEUED_SKILL`
 
 - `number` &nbsp; `weaponPreview.STATE_QUEUED_SKILL`
@@ -752,6 +846,16 @@ if currentState == weaponPreview.STATE_QUEUED_SKILL then
     -- Queued weapon preview is active
 end
 ```
+
+&nbsp;
+
+## `STATE_QUEUED_FINAL_EFFECT`
+
+- `number` — `weaponPreview.STATE_QUEUED_FINAL_EFFECT`
+
+&nbsp;
+
+Active while previewing a **queued** pawn's `GetFinalEffect` (two-click weapons).
 
 &nbsp;
 
@@ -796,6 +900,16 @@ end)
 The following events can be subscribed to, in order to be informed when the current marker changes.
 
 Documentation on how to use events: [Event System](https://github.com/kartoFlane/ITB-ModLoader/wiki/Event-system)
+
+&nbsp;
+
+## `DEFAULT_MULTI_ICON`
+
+- `string` — `weaponPreview.DEFAULT_MULTI_ICON` (`"weaponPreview_icon_multihit"`)
+
+&nbsp;
+
+Default animation key used when consolidating multiple grouped icons on one tile. Groups may override via `RegisterGroup`'s `multiIcon` argument.
 
 &nbsp;
 
@@ -857,6 +971,68 @@ local handler = function(pawnId, weapon, weaponIndex)
 end
 
 weaponPreview.events.onQueuedSkillEffectShown:subscribe(handler)
+```
+
+&nbsp;
+
+## `onQueuedFinalEffectHidden`
+
+- `void` &nbsp; `onQueuedFinalEffectHidden:subscribe(eventHandler)`
+
+| Argument name | Type | Description |
+|---------------|------|-------------|
+| `pawnId` | number | The id of the pawn queueing the weapon |
+| `weapon` | string | The weapon being queued |
+| `weaponIndex` | number | The weapon index of the weapon being queued |
+
+&nbsp;
+
+Dispatched when a queued weapon stops marking the board. A queued weapon will mark the board when a unit that is queueing a two click weapon is highlighted, and there is no armed weapon marking the board with `GetSkillEffect`.
+
+Example:
+```lua
+local handler = function(pawnId, weapon, weaponIndex)
+	LOGF(
+		"Pawn with pawnId %s stopped marking with "..
+		"its queued two click weapon %q with weapon index %s",
+		pawnId,
+		weapon,
+		weaponIndex
+	)
+end
+
+weaponPreview.events.onQueuedFinalEffectHidden:subscribe(handler)
+```
+
+&nbsp;
+
+## `onQueuedFinalEffectShown`
+
+- `void` &nbsp; `onQueuedFinalEffectShown:subscribe(eventHandler)`
+
+| Argument name | Type | Description |
+|---------------|------|-------------|
+| `pawnId` | number | The id of the pawn queueing the weapon |
+| `weapon` | string | The weapon being queued |
+| `weaponIndex` | number | The weapon index of the weapon being queued |
+
+&nbsp;
+
+Dispatched when a queued two click weapon begins marking the board. A queued two click weapon will mark the board when a unit that is queueing a weapon is highlighted, and there is no armed weapon marking the board with `GetSkillEffect`.
+
+Example:
+```lua
+local handler = function(pawnId, weapon, weaponIndex)
+	LOGF(
+		"Pawn with pawnId %s started marking with "..
+		"its queued two click weapon %q with weapon index %s",
+		pawnId,
+		weapon,
+		weaponIndex
+	)
+end
+
+weaponPreview.events.onQueuedFinalEffectShown:subscribe(handler)
 ```
 
 &nbsp;
