@@ -4,11 +4,25 @@ This lib allows for adding a custom trait to a unit both in the UI and as an ico
 
 Any issues or concerns? Join the [Redacted Rice Discord](https://discord.gg/CNjTVrpN4v) and @Das Keifer
 
-# Table of Contents
+## Multiple Traits and Cycling
+
+When multiple traits apply to the same pawn, the library handles them intelligently:
+
+**Icon Cycling**: Board icons (specified via `icon_glow`) will automatically cycle every 1.25 seconds. If a trait has no `icon_glow`, it will only appear in the tooltip and won't cycle on the board.
+
+**Tooltip Descriptions**: When hovering over a unit with multiple active traits, all trait descriptions are combined and shown in a single tooltip with the heading "Modded Traits".
+
+**Priority Order**: When multiple traits match a pawn, they are evaluated in this priority:
+1. `func` traits (highest priority)
+2. `pilotSkill` traits
+3. `pawnType` traits (lowest priority)
+
+Within each category, traits are ordered by creation order (first created has highest priority).
+
+# API
 
 * [trait](#trait)
 	* [add](#add)
-		* [Multiple Traits and Cycling](#Multiple-Traits-and-Cycling)
 	* [update](#update)
 
 &nbsp;
@@ -47,32 +61,11 @@ Adds a trait that will be automatically be updated every time a pawn changes pos
 
 **Note\***: Exactly one of `func`, `pilotSkill` and `pawnType` must be specified. If `func` is specified, `pilotSkill` and `pawnType` will be ignored. Likewise, if `pilotSkill` is specified, `pawnType` will be ignored.
 
-If `func` is specified, the trait will be applied to a pawn if the function provided returns `true` for a pawn. The function will be called any time a pawn changes position, or if the function [update](#update) is manually called. `func` has the following signature: `func(trait, pawn, loc)` where `trait` is the trait table of the trait being analyzed, `pawn` is the pawn being checked and `loc` is the tile to check (which may be different from `pawn:GetSpace()`)
+If `func` is specified, the trait will be applied to a pawn if the function provided returns `true` for a pawn. The function will be called any time a pawn changes position, or if the function [update](#update) is manually called. `func` has the following signature: `func(trait, pawn, loc)` where `trait` is the trait table of the trait being analyzed, `pawn` is the pawn being checked and `loc` is the tile to check (which may be different from `pawn:GetSpace()` in the case of previewing a move).
 
 If `pilotSkill` is specified, the trait will be applied to any pawn that has a pilot with this pilot skill.
 
 If `pawnType` is specified, the trait will be applied to any pawn of this type.
-
-### Move preview support
-
-When the player previews a move, the library evaluates `func` traits at the **destination tile** (`loc`), not only the pawn's current position. This allows traits that depend on terrain or adjacency to show the correct icon during move targeting.
-
-`pilotSkill` and `pawnType` traits are location-independent and behave the same during move preview.
-
-### Multiple Traits and Cycling
-
-When multiple traits apply to the same pawn, the library handles them intelligently:
-
-**Icon Cycling**: Board icons (specified via `icon_glow`) will automatically cycle every 1.25 seconds. If a trait has no `icon_glow`, it will only appear in the tooltip and won't cycle on the board.
-
-**Tooltip Descriptions**: When hovering over a unit with multiple active traits, all trait descriptions are combined and shown in a single tooltip with the heading "Modded Traits".
-
-**Priority Order**: When multiple traits match a pawn, they are evaluated in this priority:
-1. `func` traits (highest priority)
-2. `pilotSkill` traits
-3. `pawnType` traits (lowest priority)
-
-Within each category, traits are ordered by creation order (first created has highest priority).
 
 Example:
 ```lua
