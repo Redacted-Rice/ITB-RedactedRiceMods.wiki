@@ -4,18 +4,32 @@ This library allows for easily adding UI trait icons and texts by hijacking vani
 
 Any issues or concerns? Join the [Redacted Rice Discord](https://discord.gg/CNjTVrpN4v) and @Das Keifer
 
-# Table of Contents
+## Multiple Traits and Cycling
+
+When multiple custom traits apply to the same pawn with a vanilla trait, the library handles them intelligently:
+
+**Icon Cycling**: All applicable icons (vanilla + custom) will automatically cycle every 1.25 seconds on the game board. The cycling is synchronized across all trait types for a consistent visual experience.
+
+**Tooltip Descriptions**: When hovering over a unit with multiple active traits, all trait descriptions (vanilla + custom) are combined and shown in a single tooltip with the heading "Extra Pawn Traits".
+
+**Priority Order**: When multiple custom traits match a pawn, they are shown in this order:
+1. Vanilla trait icon (always shown first in cycle)
+2. `func` traits (highest priority)
+3. `pilotSkill` traits
+4. `pawnType` traits (lowest priority)
+
+Within each category, traits are ordered by creation order (first created appears first in the cycle).
+
+# API
 
 * [traitReplace](#traitReplace)
 	* [registerTrait](#registerTrait)
 	* [add](#add)
-		* [Multiple Traits and Cycling](#Multiple-Traits-and-Cycling)
-	* [Constants](#Constants)
-		* [version](#version)
+	* [addStateful](#addStateful)
 
 &nbsp;
 
-# `traitReplace`
+## `traitReplace`
 
 A library providing functionality for replacing and extending vanilla pawn traits with custom icons and descriptions.
 
@@ -27,7 +41,7 @@ Note: This works great for massive but has some issues with flying as it does no
 
 &nbsp;
 
-## `registerTrait`
+### `registerTrait`
 
 | Argument name | Type | Description |
 |---------------|------|-------------|
@@ -63,7 +77,7 @@ traitReplace:registerTrait({
 
 &nbsp;
 
-## `add`
+### `add`
 
 | Argument name | Type | Description |
 |---------------|------|-------------|
@@ -88,27 +102,11 @@ Adds a custom trait that will be displayed alongside the vanilla trait. The trai
 
 **Note\***: Exactly one of `func`, `pilotSkill` and `pawnType` must be specified. If `func` is specified, `pilotSkill` and `pawnType` will be ignored. Likewise, if `pilotSkill` is specified, `pawnType` will be ignored.
 
-If `func` is specified, the custom trait will be applied to a pawn if the function provided returns `true` for a pawn. The function will be called on every UI update.
+If `func` is specified, the custom trait will be applied to a pawn if the function provided returns `true` for a pawn. The function will be called on every UI update. `func` has the following signature: `func(trait, pawn, loc)` where trait is the trait table of the trait being analyzed and `pawn` is the pawn being checked.
 
 If `pilotSkill` is specified, the custom trait will be applied to any pawn that has a pilot with this pilot skill.
 
 If `pawnType` is specified, the custom trait will be applied to any pawn of this type.
-
-### Multiple Traits and Cycling
-
-When multiple custom traits apply to the same pawn with a vanilla trait, the library handles them intelligently:
-
-**Icon Cycling**: All applicable icons (vanilla + custom) will automatically cycle every 1.25 seconds on the game board. The cycling is synchronized across all trait types for a consistent visual experience.
-
-**Tooltip Descriptions**: When hovering over a unit with multiple active traits, all trait descriptions (vanilla + custom) are combined and shown in a single tooltip with the heading "Extra Pawn Traits".
-
-**Priority Order**: When multiple custom traits match a pawn, they are shown in this order:
-1. Vanilla trait icon (always shown first in cycle)
-2. `func` traits (highest priority)
-3. `pilotSkill` traits
-4. `pawnType` traits (lowest priority)
-
-Within each category, traits are ordered by creation order (first created appears first in the cycle).
 
 Example:
 ```lua
@@ -119,7 +117,7 @@ traitReplace:add({
     targetTrait = "massive",  -- optional, defaults to "massive"
     icon = "img/combat/icons/icon_shield.png",
     desc = { "Armored Massive", "This massive mech has additional armor plating" },
-    func = function(pawn)
+    func = function(trait, pawn)
         return pawn:GetMechName() == "TechnoVek_Mech" and pawn:GetWeaponCount() > 2
     end
 })
@@ -136,24 +134,54 @@ traitReplace:add({
 
 &nbsp;
 
-# Constants
+### `addStateful`
 
-The following properties provide information about the traitReplace library itself.
+ Argument name | Type | Description |
+|---------------|------|-------------|
+| `statefulTrait` | table | A stateful trait definition with multiple visual states |
 
-&nbsp;
+The `statefulTrait` object can have the following fields:
 
-## `version`
+| Field | Type | Description |
+| --- | --- | --- |
+| `targetTrait` | string | (optional) Registered vanilla trait to extend — defaults to `"massive"` |
+| `func` | function | **Required.** Returns the active state index (`1`, `2`, …) for the pawn, or `nil`/falsy if inactive |
+| `states` | table | **Required.** Array of state objects (at least one) |
 
-- `string` &nbsp; `traitReplace.version`
+Each entry in `states` supports:
 
-&nbsp;
+| Field | Type | Description |
+| --- | --- | --- |
+| `icon` | string | Icon path for this state |
+| `desc_title` | string | Tooltip title for this state |
+| `desc_text` | string | Tooltip body for this state |
+| `desc` | table | (optional) Shorthand `{title, text}` or `{title = "...", text = "..."}` |
 
-Returns the version string of the currently loaded traitReplace library. This is automatically managed by the library's versioning system to ensure only the newest version is active when multiple mods include the library.
+`addStateful` registers one underlying trait per state. The user's `func` is wrapped so only the matching state's icon/description is shown. Useful for traits that change appearance after use (e.g. Cheap Plating consumed).
+
+**Must be called before mod initialization completes** (same timing as `add` — queued if called early).
 
 Example:
 ```lua
 local traitReplace = require(self.scriptPath.."traitReplace")
-LOG("TraitReplace library version: " .. traitReplace.version)
-```
 
-&nbsp;
+traitReplace:addStateful({
+    targetTrait = "massive",
+    func = function(trait, pawn)
+        if not GAME or not GAME.myMod or not GAME.myMod.used[pawn:GetId()] then
+            return 1  -- active / unused state
+        end
+        return 2      -- used state
+    end,
+    states = {
+        {
+            icon = "img/combat/icons/icon_armor_active.png",
+            desc = { "Cheap Plating", "First hit this mission deals -3 damage." },
+        },
+        {
+            icon = "img/combat/icons/icon_armor_used.png",
+            desc = { "Cheap Plating (used)", "Already triggered this mission." },
+        },
+    },
+})
+```
