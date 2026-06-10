@@ -47,11 +47,17 @@ Adds a trait that will be automatically be updated every time a pawn changes pos
 
 **Note\***: Exactly one of `func`, `pilotSkill` and `pawnType` must be specified. If `func` is specified, `pilotSkill` and `pawnType` will be ignored. Likewise, if `pilotSkill` is specified, `pawnType` will be ignored.
 
-If `func` is specified, the trait will be applied to a pawn if the function provided returns `true` for a pawn. The function will be called any time a pawn changes position, or if the function [update](#update) is manually called.
+If `func` is specified, the trait will be applied to a pawn if the function provided returns `true` for a pawn. The function will be called any time a pawn changes position, or if the function [update](#update) is manually called. `func` has the following signature: `func(trait, pawn, loc)` where `trait` is the trait table of the trait being analyzed, `pawn` is the pawn being checked and `loc` is the tile to check (which may be different from `pawn:GetSpace()`)
 
 If `pilotSkill` is specified, the trait will be applied to any pawn that has a pilot with this pilot skill.
 
 If `pawnType` is specified, the trait will be applied to any pawn of this type.
+
+### Move preview support
+
+When the player previews a move, the library evaluates `func` traits at the **destination tile** (`loc`), not only the pawn's current position. This allows traits that depend on terrain or adjacency to show the correct icon during move targeting.
+
+`pilotSkill` and `pawnType` traits are location-independent and behave the same during move preview.
 
 ### Multiple Traits and Cycling
 
@@ -81,7 +87,7 @@ trait:add({
 
 -- Add a conditional trait that takes priority
 trait:add({
-    func = function(pawn)
+    func = function(trait, pawn, loc)
         return pawn:GetHealth() <= 1
     end,
     icon_glow = "img/combat/icons/icon_warning_glow.png",
