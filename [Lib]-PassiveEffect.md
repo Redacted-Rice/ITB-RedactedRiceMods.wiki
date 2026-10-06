@@ -1,118 +1,113 @@
 # Overview
 
-Produces random numbers that stay repeatable across undo / turn reset by storing seeded randomizers on `GAME.Randomizers`. Useful when preview and execution must agree, or when you need to reroll on turn advance while keeping mid turn results stable.
-
-See Treeherders `forestUtils:floraformNumOfRandomSpaces` for a simple usage example.
+Makes it easy to add passive weapon effects that only run when the weapon is equipped **and powered**. You define handler functions on the weapon for ModLoader/ModUtils hooks and/or modApi/modApiExt/BoardEvents events. The library wires them up and sets `Pawn` to the owning mech when calling your handlers.
 
 Any issues or concerns? Join the [Redacted Rice Discord](https://discord.gg/CNjTVrpN4v) and @Das Keifer
 
 # Setup
 
-1. (Optional) Set a global seed for cross-game consistency with [seedGlobally](#seedGlobally)
-2. Pick a stable id per random stream (e.g. skill id + pawn id)
-3. (Optional) Seed that instance with [seed](#seed)
-4. Call [getNextValue](#getNextValue) / [roll](#roll) / [resetToLastRoll](#resetToLastRoll) with that id
+1. Inherit with `PassiveSkill:new` instead of `Skill:new` for passive only weapons.
+2. Define `GetSkillEffect` for the weapon tooltip/preview (can be hardcoded).
+3. For each hook/event, define a function named `GetPassiveSkillEffect_<HookOrEvent>` with the **exact** same signature as the hook/event.
+4. Call `PassiveEffect:addPassiveEffect(weaponName, hooks)` during mod **init** (before mods finish initializing).
+5. The library finalizes automatically on mods initialized (registers hooks/events, auto sets `Passive` on registered weapons).
 
-Event subscriptions (auto roll all on next turn) register via `onModsInitialized`. Set `PredictableRandom.DebugLog = true` to log rolls/resets/values.
+Example handler name for `skillBuildHook`:
+`Treeherders_Passive_WakeTheForest:GetPassiveSkillEffect_SkillBuildHook(mission, pawn, weaponId, p1, p2, skillFx)`
+
+Inside handlers, `self` is the weapon object. `Pawn` is set to the owner (like `GetSkillEffect`). `self.HookName` is available if you need to branch by hook.
+
+Tip image evaluations skip firing passive handlers. Active passives are refreshed on mission start, save/load, and save game events. Set `PassiveEffect.DebugLog = true` for verbose logs.
 
 &nbsp;
 
 # API
 
-* [PredictableRandom](#PredictableRandom)
-    * [seedGlobally](#seedGlobally)
-    * [seed](#seed)
-    * [getNextValue](#getNextValue)
-    * [roll](#roll)
-    * [resetToLastRoll](#resetToLastRoll)
+* [PassiveEffect](#PassiveEffect)
+    * [addPassiveEffect](#addPassiveEffect)
+    * [isPassiveActive](#isPassiveActive)
+    * [countAnyVersionOfPassiveActive](#countAnyVersionOfPassiveActive)
 
 &nbsp;
 
-# `PredictableRandom`
+# `PassiveEffect`
 
-A library providing deterministic random streams keyed by string id, stored on `GAME.Randomizers`.
+A library providing functionality for registering passive weapon effects that fire on hooks/events only while the weapon is powered.
 
 &nbsp;
 
-## `seedGlobally`
+## `addPassiveEffect`
 
 | Argument name | Type | Description |
 |---------------|------|-------------|
-| `seed` | number | (optional) Global seed. If omitted, uses `os.time()` |
+| `weapon` | string | Global weapon id (base name without `_A` / `_B` / `_AB`) |
+| `hook` | string / table | (optional) Hook name ending in `Hook`, event name starting with `on`, or a table of either. Defaults to `postEnvironmentHook` |
+| `weaponIsNotPassiveOnly` | boolean | (optional) If `true`, do **not** auto-set the weapon's `Passive` field. Defaults to `false` |
 
-Sets the internal seed used when instance seeds are not provided. Called once at load with `os.time()` by default.
+Registers the weapon for the given hook(s)/event(s). The corresponding `GetPassiveSkillEffect_*` function must already exist on `_G[weapon]`.
+
+If `hook` is a table, each entry is registered separately (same as calling `addPassiveEffect` once per entry).
+
+**Hooks** must end with `Hook` and resolve via `modapiext.addX` / `modApi.addX` (e.g. `skillBuildHook` -> `addSkillBuildHook`).
+
+**Events** must start with `on` and be found in `modApi.events`, `modapiext.events`, or `BoardEvents`.
+
+Handler naming: `GetPassiveSkillEffect` + `_` + hook/event with first letter uppercased (e.g. `skillBuildHook` -> `GetPassiveSkillEffect_SkillBuildHook`).
 
 Example:
 ```lua
-PredictableRandom:seedGlobally(12345)
+PassiveEffect:addPassiveEffect(
+    "Treeherders_Passive_WakeTheForest",
+    {
+        "skillBuildHook",
+        "finalEffectBuildHook",
+        "skillEndHook",
+        "finalEffectEndHook",
+        "queuedSkillEndHook",
+        "queuedFinalEffectEndHook",
+        "preEnvironmentHook",
+    }
+)
+
+-- Single hook with default postEnvironmentHook omitted:
+-- PassiveEffect:addPassiveEffect("MyPassiveWeapon")
+
+-- Non-passive-only weapon (keep existing Passive field behavior):
+-- PassiveEffect:addPassiveEffect("MyWeapon", "skillBuildHook", true)
 ```
 
 &nbsp;
 
-## `seed`
+## `isPassiveActive`
 
 | Argument name | Type | Description |
 |---------------|------|-------------|
-| `id` | string | Randomizer id |
-| `seed` | number | (optional) Instance seed. If omitted, consumes/increments the global seed |
+| `weaponName` | string | Exact weapon name including upgrade suffix if any (e.g. `MyPassive_A`) |
 
-Creates or resets the randomizer for `id` on `GAME.Randomizers`. When `GAME` is missing (e.g. squad-select tooltips), still returns a local randomizer table without persisting. Returns the randomizer table.
+Returns `true` if any powered mech currently has this exact weapon name active.
 
 Example:
 ```lua
-local randId = "Treeherders_Passive_WakeTheForest" .. tostring(Pawn:GetId())
-PredictableRandom:seed(randId)
--- or with an explicit seed:
--- PredictableRandom:seed(randId, 42)
+if PassiveEffect:isPassiveActive("Treeherders_Passive_WakeTheForest_A") then
+    -- upgrade A variant is powered on some mech
+end
 ```
 
 &nbsp;
 
-## `getNextValue`
+## `countAnyVersionOfPassiveActive`
 
 | Argument name | Type | Description |
 |---------------|------|-------------|
-| `id` | string | Randomizer id |
-| `minVal` | number | Inclusive minimum |
-| `maxVal` | number | Inclusive maximum |
-| `randSalt` | number | (optional) Extra salt for variation while staying deterministic (e.g. hashed target tile). If resetting and reusing the id, this allows variation while keeping randomness |
+| `weaponBaseName` | string | Weapon base id. Matches any active weapon whose id starts with this string |
 
-Advances the stream and returns a bounded random value. Same id + count + salt always yields the same result until [roll](#roll) advances the saved seed.
+Returns the number of active powered instances whose weapon id starts with `weaponBaseName` (covers base + `_A` / `_B` / `_AB` variants).
 
 Example:
 ```lua
-local n = PredictableRandom:getNextValue(randId, 1, 3)
-local salted = PredictableRandom:getNextValue(randId, 0, 1, BoardUtils.getSpaceHash(target))
-```
-
-&nbsp;
-
-## `roll`
-
-| Argument name | Type | Description |
-|---------------|------|-------------|
-| `id` | string | Randomizer id |
-
-Advances the randomizer to a new saved seed/count (refresh the stream). All randomizers are also rolled automatically on `onNextTurn`.
-
-Example:
-```lua
-PredictableRandom:roll(randId)
-```
-
-&nbsp;
-
-## `resetToLastRoll`
-
-| Argument name | Type | Description |
-|---------------|------|-------------|
-| `id` | string | Randomizer id |
-
-Restores `currSeed`/`currCount` to the last rolled/initial saved values so subsequent [getNextValue](#getNextValue) calls repeat the previous sequence (e.g. after undo).
-
-Example:
-```lua
-PredictableRandom:resetToLastRoll(randId)
+if PassiveEffect:countAnyVersionOfPassiveActive("StarWars_RebelHope") > 0 then
+    -- any powered Rebel Hope variant is active
+end
 ```
 
 &nbsp;
