@@ -25,6 +25,7 @@ Any issues or concerns? Join the [Redacted Rice Discord](https://discord.gg/CNjT
 - [[BoardUtils| [Lib] BoardUtils]] - Board related functions and pathing
 - [[DamageModifierLib| [Lib] DamageModifierLib]] - Modify weapon SpaceDamage during skill builds and isDeadly checks
 - [[PassiveEffect| [Lib] PassiveEffect]] - Helps with adding passive weapons to the game. This will handle automatically detecting if the weapon is powered and only call hooks when it is
+- [[PlusHelper| [Lib] PlusHelper]] - Some utilities used for Pilot Level Up Skills
 - [[PawnTypeUtils| [Lib] PawnTypeUtils]] - Some utilities for pulling out pawns by type from easy edit
 - [[PredictableRandom| [Lib] PredictableRandom]] - Gets random numbers in a way that is repeatable for when undoing moves or resetting turns
 - [[Trait| [Lib] Trait]] - Originally created by Lemonymous and updated to v2.3.x to support multiple traits via appending text and cycling images
