@@ -23,10 +23,11 @@ Any issues or concerns? Join the [Redacted Rice Discord](https://discord.gg/CNjT
     * [getReachableInRange](#getReachableInRange)
     * [findBfsPath](#findBfsPath)
     * [clearMoveCaches](#clearMoveCaches)
+    * [makeMoveCacheKey](#makeMoveCacheKey)
     * [getSpaceHash](#getSpaceHash) / [unhashSpace](#unhashSpace)
     * [hashesToPointList](#hashesToPointList) / [pointListToHashes](#pointListToHashes)
     * [addForcedMove](#addForcedMove)
-    * [addForcedSigleMove](#addForcedSigleMove)
+    * [addForcedSingleMove](#addForcedSingleMove)
     * [skillEffectUsesPathMovement](#skillEffectUsesPathMovement)
     * [skillEffectUsesPointToPointMovement](#skillEffectUsesPointToPointMovement)
     * [isLiquid](#isLiquid)
@@ -249,6 +250,8 @@ local matcher = BoardUtils.makeInSubsetMatcher(allowedHashes)
 
 Returns a `PointList` of reachable tiles within `range` using standard move matchers. Results are cached. Cleared by [clearMoveCaches](#clearMoveCaches).
 
+Note: Destination tiles always use `makeMoveLandableMatcher(pawn, "any")`. `passThroughMode` only affects traversal via `makeMovePassableMatcher`.
+
 Example:
 ```lua
 local reachable = BoardUtils.getMoveReachableInRange(pawn, pawn:GetMoveSpeed(), pawn:GetSpace())
@@ -264,9 +267,11 @@ local reachable = BoardUtils.getMoveReachableInRange(pawn, pawn:GetMoveSpeed(), 
 | `p1` | Point | Start |
 | `p2` | Point | Destination |
 | `passThroughMode` | string | (optional) Defaults to `"default"` |
-| `asPointList` | boolean | (optional) If not `false`, return a `PointList`. If `false`, return a Lua array of Points |
+| `asPointList` | boolean | (optional)  If truthy, return `PointList`. If omitted/`nil`/`false`, return a Lua array of Points |
 
 Returns a BFS path using the same passable/landable matchers as [getMoveReachableInRange](#getMoveReachableInRange), or `nil` if unreachable. Cached.
+
+Note: Destination tiles always use `makeMoveLandableMatcher(pawn, "any")`. `passThroughMode` only affects traversal via `makeMovePassableMatcher`.
 
 Example:
 ```lua
@@ -316,6 +321,20 @@ BoardUtils.clearMoveCaches()
 ```
 
 &nbsp;
+
+## `makeMoveCacheKey`
+
+| Argument name | Type | Description |
+|---------------|------|-------------|
+| `pawnId` | number | Pawn id |
+| `startHash` | number | Start space hash |
+| `extraHash` | number | Extra discriminator (e.g. range or dest hash) |
+| `passThroughMode` | string | Pass through mode string used in the cache key |
+
+Returns the string key used by `movePathCache` / `reachableCache`. Primarily intended for internal use
+
+&nbsp;
+
 
 ## `getSpaceHash`
 
@@ -385,7 +404,7 @@ BoardUtils.addForcedMove(ret, path, NO_DELAY)
 
 &nbsp;
 
-## `addForcedSigleMove`
+## `addForcedSingleMove`
 
 | Argument name | Type | Description |
 |---------------|------|-------------|
@@ -397,7 +416,7 @@ Adds a scripted `SetSpace` damage for a single teleport step.
 
 Example:
 ```lua
-BoardUtils.addForcedSigleMove(ret, pawnId, newPos)
+BoardUtils.addForcedSingleMove(ret, pawnId, newPos)
 ```
 
 &nbsp;
