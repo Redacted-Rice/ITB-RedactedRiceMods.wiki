@@ -15,7 +15,7 @@ Any issues or concerns? Join the [Redacted Rice Discord](https://discord.gg/CNjT
 Example handler name for `skillBuildHook`:
 `Treeherders_Passive_WakeTheForest:GetPassiveSkillEffect_SkillBuildHook(mission, pawn, weaponId, p1, p2, skillFx)`
 
-Inside handlers, `self` is the weapon object. `Pawn` is set to the owner (like `GetSkillEffect`). `self.HookName` is available if you need to branch by hook.
+Inside handlers, `self` is the weapon object. `Pawn` is set to the owner (like `GetSkillEffect`).
 
 Tip image evaluations skip firing passive handlers. Active passives are refreshed on mission start, save/load, and save game events. Set `PassiveEffect.DebugLog = true` for verbose logs.
 
