@@ -2,6 +2,8 @@
 
 This lib allows for adding a custom trait to a unit both in the UI and as an icon on the board. If you only need the UI icon/description, consider using [[Trait Replace Lib|[Lib] TraitReplace]]. This was originally created by [Lemonymous here](https://github.com/Lemonymous/ITB-LemonymousMods/blob/master/scripts/libs/trait.lua) and then I updated it to support multiple icons and cycling between them.
 
+Requires **memedit** and **modApiExt**. The module table is named `Traits`. `local trait = require(...)` still works if you keep that local name.
+
 Any issues or concerns? Join the [Redacted Rice Discord](https://discord.gg/CNjTVrpN4v) and @Das Keifer
 
 ## Multiple Traits and Cycling
