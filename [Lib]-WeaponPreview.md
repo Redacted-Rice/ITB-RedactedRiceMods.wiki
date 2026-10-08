@@ -1,6 +1,6 @@
 # Overview
 
-This library allows for easily adding icons to the board for weapon attacks. This was originally created by [Lemonymous here](https://github.com/Lemonymous/ITB-LemonymousMods/blob/master/scripts/libs/weaponPreview.lua) and then I updated it to support adding images in skill build events/hooks via the executeWithState fn, adding two click weapon support, and multi-icon grouping and tooltips.
+This library allows for easily adding icons to the board for weapon attacks. This was originally created by [Lemonymous here](https://github.com/Lemonymous/ITB-LemonymousMods/blob/master/scripts/libs/weaponPreview.lua) and then I updated it to support adding images in skill build events/hooks via `executeWithState`, adding two click weapon support, and multi-icon grouping and tooltips.
 
 Any issues or concerns? Join the [Redacted Rice Discord](https://discord.gg/CNjTVrpN4v) and @Das Keifer
 
@@ -45,9 +45,9 @@ Any issues or concerns? Join the [Redacted Rice Discord](https://discord.gg/CNjT
     * [STATE_SKILL_EFFECT](#STATE_SKILL_EFFECT)
     * [STATE_TARGET_AREA](#STATE_TARGET_AREA)
     * [STATE_QUEUED_SKILL](#STATE_QUEUED_SKILL)
-    * [STATE_QUEUED_FINAL_EFFECT](#STATE_QUEUED_FINAL_EFFECT)
-    * [STATE_FINAL_EFFECT](#STATE_FINAL_EFFECT)
     * [STATE_SECOND_TARGET_AREA](#STATE_SECOND_TARGET_AREA)
+    * [STATE_FINAL_EFFECT](#STATE_FINAL_EFFECT)
+    * [STATE_QUEUED_FINAL_EFFECT](#STATE_QUEUED_FINAL_EFFECT)
     * [DEFAULT_MULTI_ICON](#DEFAULT_MULTI_ICON)
 * [events](#events)
     * [onQueuedSkillEffectHidden](#onQueuedSkillEffectHidden)
@@ -74,6 +74,8 @@ The methods adds preview marks on the in-game board when activating the skills. 
 It can also be used to add animations, emitters or other cool effects to the attack preview.
 
 When using several methods (like two animations) for the same skill, it is possible to run them on top of each other, or to run them in sequence, depending on how you set it up.
+
+Queued marks are stored by attacker pawn id. They fully display while hovering that attacker, or while hovering any tile that has one of that attack’s marks. Pass `alwaysShow = true` on mark methods to keep a queued mark visible without hover.
 
 The library also comes with a set of functions and events that can be used to get information about the current state of which unit is marking the board and with what weapon.
 
@@ -113,7 +115,7 @@ By default the `preview` will be looping. This can be disabled with [SetLooping]
 
 ## `AddAnimation`
 
-- `void` &nbsp; `weaponPreview:AddAnimation(point, animation, delay, groupId, description)`
+- `void` &nbsp; `weaponPreview:AddAnimation(point, animation, delay, groupId, description, alwaysShow)`
 
 | Argument name | Type | Description |
 |---------------|------|-------------|
@@ -122,6 +124,8 @@ By default the `preview` will be looping. This can be disabled with [SetLooping]
 | `delay` | number | (Optional) Pass `ANIM_DELAY` to add a delay equal to the duration of this animation |
 | `groupId` | string | (Optional) Group Id so if there is more than one in the group, the multi icon will show instead |
 | `description` | string | (Optional) Description to display in the tool tip |
+| `alwaysShow` | boolean | (optional) If `true`, this mark stays visible in **queued** previews without hovering the attacker/tile. Default `false`. |
+
 
 &nbsp;
 
@@ -144,13 +148,14 @@ weaponPreview:AddAnimation(point, anim)
 
 ## `AddColor`
 
-- `void` &nbsp; `weaponPreview:AddColor(point, gl_color, duration)`
+- `void` &nbsp; `weaponPreview:AddColor(point, gl_color, duration, alwaysShow)`
 
 | Argument name | Type | Description |
 |---------------|------|-------------|
 | `point` | Point | The location on the board to display the color |
 | `gl_color` | GL_Color | The color to display |
 | `duration` | number | (Optional) The duration to display the color. Defaults to `infinite` |
+| `alwaysShow` | boolean | (optional) Queued marks stay visible without hover. Default `false`. |
 
 &nbsp;
 
@@ -160,19 +165,20 @@ Example:
 ```lua
 local point = Point(0, 0) 
 local color = GL_Color(255, 255, 255, 255) 
-weaponPreview:AddColor(point, anim)
+weaponPreview:AddColor(point, color)
 ```
 
 &nbsp;
 
 ## `AddDamage`
 
-- `void` &nbsp; `weaponPreview:AddDamage(spaceDamage, duration)`
+- `void` &nbsp; `weaponPreview:AddDamage(spaceDamage, duration, alwaysShow)`
 
 | Argument name | Type | Description |
 |---------------|------|-------------|
 | `spaceDamage` | SpaceDamage | The SpaceDamage object to display |
 | `duration` | number | (Optional) The duration to display the SpaceDamage object. Defaults to `infinite` |
+| `alwaysShow` | boolean | (optional) Queued marks stay visible without hover. Default `false`. |
 
 &nbsp;
 
@@ -210,7 +216,7 @@ weaponPreview:AddDelay(delayInSeconds)
 
 ## `AddDesc`
 
-- `void` &nbsp; `weaponPreview:AddDesc(point, desc, isDeadly, duration)`
+- `void` &nbsp; `weaponPreview:AddDesc(point, desc, isDeadly, duration, alwaysShow)`
 
 | Argument name | Type | Description |
 |---------------|------|-------------|
@@ -218,6 +224,7 @@ weaponPreview:AddDelay(delayInSeconds)
 | `desc` | string | The description to display for the tile |
 | `isDeadly` | boolean | (Optional) Whether to mark the tile as deadly or not. Defaults to `true` |
 | `duration` | number | (Optional) The duration to display the description object. Defaults to `infinite` |
+| `alwaysShow` | boolean | (optional) Queued marks stay visible without hover. Default `false`. |
 
 &nbsp;
 
@@ -234,13 +241,14 @@ weaponPreview:AddDesc(point, description)
 
 ## `AddEmitter`
 
-- `void` &nbsp; `weaponPreview:AddEmitter(point, emitter, duration)`
+- `void` &nbsp; `weaponPreview:AddEmitter(point, emitter, duration, alwaysShow)`
 
 | Argument name | Type | Description |
 |---------------|------|-------------|
 | `point` | Point | The location on the board to display the emitter |
 | `emitter` | string | The internal name for the emitter |
 | `duration` | number | (Optional) The duration to display the emitter. Defaults to `infinite` |
+| `alwaysShow` | boolean | (optional) Queued marks stay visible without hover. Default `false`. |
 
 &nbsp;
 
@@ -257,13 +265,14 @@ weaponPreview:AddEmitter(point, emitter)
 
 ## `AddFlashing`
 
-- `void` &nbsp; `weaponPreview:AddFlashing(point, flash, duration)`
+- `void` &nbsp; `weaponPreview:AddFlashing(point, flash, duration, alwaysShow)`
 
 | Argument name | Type | Description |
 |---------------|------|-------------|
 | `point` | Point | The location on the board to cause to flash |
 | `flash` | boolean | (Optional) Whether to cause the grid icons on a tile to start flashing or not. Defaults to `true` |
 | `duration` | number | (Optional) The duration to play the flashing. Defaults to `infinite` |
+| `alwaysShow` | boolean | (optional) Queued marks stay visible without hover. Default `false`. |
 
 &nbsp;
 
@@ -306,7 +315,7 @@ weaponPreview:AddFunction(customPreview, 1.0, Pawn, "MyWeapon")
 
 ## `AddImage`
 
-- `void` &nbsp; `weaponPreview:AddImage(point, path, gl_color, duration)`
+- `void` &nbsp; `weaponPreview:AddImage(point, path, gl_color, duration, alwaysShow)`
 
 | Argument name | Type | Description |
 |---------------|------|-------------|
@@ -314,6 +323,7 @@ weaponPreview:AddFunction(customPreview, 1.0, Pawn, "MyWeapon")
 | `path` | string | The path to the image to display |
 | `gl_color` | GL_Color | The color tint added to the image |
 | `duration` | number | (Optional) The duration to display the image. Defaults to `infinite` |
+| `alwaysShow` | boolean | (optional) Queued marks stay visible without hover. Default `false`. |
 
 &nbsp;
 
@@ -331,13 +341,14 @@ weaponPreview:AddImage(point, path, gl_color)
 
 ## `AddSimpleColor`
 
-- `void` &nbsp; `weaponPreview:AddSimpleColor(point, gl_color, duration)`
+- `void` &nbsp; `weaponPreview:AddSimpleColor(point, gl_color, duration, alwaysShow)`
 
 | Argument name | Type | Description |
 |---------------|------|-------------|
 | `point` | Point | The location on the board to display the color |
 | `gl_color` | GL_Color | The color to display |
 | `duration` | number | (Optional) The duration to display the color. Defaults to `infinite` |
+| `alwaysShow` | boolean | (optional) Queued marks stay visible without hover. Default `false`. |
 
 &nbsp;
 
@@ -352,42 +363,45 @@ weaponPreview:AddSimpleColor(point, gl_color)
 
 &nbsp;
 
-## `ClearMarks`
-
-- `void` &nbsp; `weaponPreview:ClearMarks()`
+- `void` &nbsp; `WeaponPreview.ClearMarks(state)`
 
 &nbsp;
 
-Clears all [mark](#mark)s added to the [preview](#preview). Added for brevity.
+Clears preview marks. Call with **dot**, not colon.
+
+| Argument name | Type | Description |
+|---------------|------|-------------|
+| `state` | number | (optional) A `STATE_*` value. If omitted, clears all mark lists. If set, clears only that state’s marks |
 
 Example:
 ```lua
-weaponPreview:ClearMarks()
+WeaponPreview.ClearMarks()
+WeaponPreview.ClearMarks(WeaponPreview.STATE_SKILL_EFFECT)
 ```
 
 &nbsp;
 
 ## `ExecuteWithState`
 
-- `void` &nbsp; `weaponPreview:ExecuteWithState(number state, function fn)`
+- `void` &nbsp; `WeaponPreview.ExecuteWithState(state, fn, queuedPawnId)`
 
-&nbsp;
+Temporarily sets the preview state, runs `fn`, then restores the previous state. Use this to add marks from skill build hooks/events. Call with **dot**, not colon.
 
-Temporarily sets the preview state to the specified state, executes the provided function, then restores the previous state. This is useful when you need to run code within a specific preview state context without permanently changing the global state. Most notably for doing things like adding weapon previews in skill build hooks
-
-| Variable name | Type | Description |
+| Argument name | Type | Description |
 |---------------|------|-------------|
-| state | number | The preview state to temporarily set (e.g., `STATE_SKILL_EFFECT`, `STATE_FINAL_EFFECT`) |
-| fn | function | The function to execute while the specified state is active |
+| `state` | number | `WeaponPreview.STATE_*` to set while `fn` runs |
+| `fn` | function | Code that adds marks (etc.) under that state |
+| `queuedPawnId` | number | **Required** when `state` is `STATE_QUEUED_SKILL` or `STATE_QUEUED_FINAL_EFFECT` (attacker pawn id for queued mark storage). Optional otherwise |
 
 Example:
 ```lua
--- Execute some code while temporarily in STATE_NONE
-weaponPreview:ExecuteWithState(weaponPreview.STATE_NONE, function()
-    -- This code runs with preview state set to STATE_NONE
-    doSomething()
+WeaponPreview.ExecuteWithState(WeaponPreview.STATE_SKILL_EFFECT, function()
+    WeaponPreview:AddAnimation(loc, animKey, nil, groupId, description)
 end)
--- State is automatically restored after the function completes
+
+WeaponPreview.ExecuteWithState(WeaponPreview.STATE_QUEUED_SKILL, function()
+    WeaponPreview:AddAnimation(loc, animKey, nil, groupId, description, true)
+end, attackingPawn:GetId())
 ```
 
 &nbsp;
@@ -491,11 +505,11 @@ LOGF("Pawn with id %q, with weapon %s in weapon index %s is currently marking th
 
 ## `GetGroupData`
 
-- `table|nil` — `weaponPreview:GetGroupData(groupId)`
+- `table|nil` &nbsp; `WeaponPreview:GetGroupData(groupId)`
 
 Returns the internal group registration table (`offset`, `multiIcon`, `multiIconMarkData`, `groupMultiIconKey`) or nil if not registered.
 
-See `registerGroup` for more details on returned table fields
+See `RegisterGroup` for more details on returned table fields
 
 &nbsp;
 
@@ -649,7 +663,7 @@ LOGF("An armed weapon is currently marking the board with 'GetSecondTargetArea':
 
 ## `RegisterGroup`
 
-- `void` — `weaponPreview:RegisterGroup(groupId, offset, multiIcon, multiIconMarkData)`
+- `void` &nbsp; `weaponPreview:RegisterGroup(groupId, offset, multiIcon, multiIconMarkData)`
 
 | Argument | Type | Description |
 |----------|------|-------------|
@@ -783,6 +797,16 @@ weaponPreview:SetLooping(false)
 
 The following constants represent different preview states and can be used with `ExecuteWithState`.
 
+| Constant | Value |
+|----------|------:|
+| `STATE_NONE` | `0` |
+| `STATE_SKILL_EFFECT` | `1` |
+| `STATE_TARGET_AREA` | `2` |
+| `STATE_QUEUED_SKILL` | `3` |
+| `STATE_SECOND_TARGET_AREA` | `4` |
+| `STATE_FINAL_EFFECT` | `5` |
+| `STATE_QUEUED_FINAL_EFFECT` | `6` |
+
 &nbsp;
 
 ## `STATE_NONE`
@@ -823,7 +847,7 @@ end)
 
 ## `STATE_TARGET_AREA`
 
-- `number` — `weaponPreview.STATE_TARGET_AREA`
+- `number` &nbsp; `weaponPreview.STATE_TARGET_AREA`
 
 &nbsp;
 
@@ -849,13 +873,21 @@ end
 
 &nbsp;
 
-## `STATE_QUEUED_FINAL_EFFECT`
+## `STATE_SECOND_TARGET_AREA`
 
-- `number` — `weaponPreview.STATE_QUEUED_FINAL_EFFECT`
+- `number` &nbsp; `weaponPreview.STATE_SECOND_TARGET_AREA`
 
 &nbsp;
 
-Active while previewing a **queued** pawn's `GetFinalEffect` (two-click weapons).
+Represents the state when a two-click weapon's `GetSecondTargetArea` is being previewed. This state is active when a two-click weapon is armed after the first click and displaying the available second target locations.
+
+Example:
+```lua
+-- Execute code in second target area preview context
+weaponPreview:ExecuteWithState(weaponPreview.STATE_SECOND_TARGET_AREA, function()
+    -- This runs during second target area preview
+end)
+```
 
 &nbsp;
 
@@ -877,21 +909,24 @@ end)
 
 &nbsp;
 
-## `STATE_SECOND_TARGET_AREA`
+## `STATE_QUEUED_FINAL_EFFECT`
 
-- `number` &nbsp; `weaponPreview.STATE_SECOND_TARGET_AREA`
+- `number` &nbsp; `weaponPreview.STATE_QUEUED_FINAL_EFFECT`
 
 &nbsp;
 
-Represents the state when a two-click weapon's `GetSecondTargetArea` is being previewed. This state is active when a two-click weapon is armed after the first click and displaying the available second target locations.
+Active while previewing a **queued** pawn's `GetFinalEffect` (two-click weapons).
 
-Example:
-```lua
--- Execute code in second target area preview context
-weaponPreview:ExecuteWithState(weaponPreview.STATE_SECOND_TARGET_AREA, function()
-    -- This runs during second target area preview
-end)
-```
+&nbsp;
+
+
+## `DEFAULT_MULTI_ICON`
+
+- `string` &nbsp; `weaponPreview.DEFAULT_MULTI_ICON` (`"weaponPreview_icon_multihit"`)
+
+&nbsp;
+
+Default animation key used when consolidating multiple grouped icons on one tile. Groups may override via `RegisterGroup`'s `multiIcon` argument.
 
 &nbsp;
 
@@ -900,16 +935,6 @@ end)
 The following events can be subscribed to, in order to be informed when the current marker changes.
 
 Documentation on how to use events: [Event System](https://github.com/kartoFlane/ITB-ModLoader/wiki/Event-system)
-
-&nbsp;
-
-## `DEFAULT_MULTI_ICON`
-
-- `string` — `weaponPreview.DEFAULT_MULTI_ICON` (`"weaponPreview_icon_multihit"`)
-
-&nbsp;
-
-Default animation key used when consolidating multiple grouped icons on one tile. Groups may override via `RegisterGroup`'s `multiIcon` argument.
 
 &nbsp;
 
