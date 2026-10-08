@@ -38,6 +38,7 @@ This library allows you to add custom trait variations that cycle alongside the 
 The "massive" trait is registered by default as it is the best candidate for mechs, so you can immediately use `traitReplace:add()` without registering it first for massive. Other traits will need to be defined first
 
 Note: This works great for massive but has some issues with flying as it does not account for the other UI flying icon appears on
+Note: At most 10 custom replacement traits can be registered (`MAX_PLACEHOLDERS`). Exceeding this logs an error and refuses further adds. This can be easily expanded if needed.
 
 &nbsp;
 
@@ -52,7 +53,7 @@ The `config` object, passed as first argument, can have the following fields:
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | string | The unique identifier for this trait (e.g., "massive", "flying") |
-| `checkMethod` | string | The pawn method name to call to check if this trait applies (e.g., "IsMassive", "IsFlying") |
+| `checkMethod` | string / function | Pawn method name (e.g. `"IsMassive"`, `"IsFlying"`) or `function(pawn) -> boolean` |
 | `iconFilename` | string | The vanilla icon filename in `img/combat/icons/` (e.g., "icon_massive.png") |
 | `descTitle` | string | The text key for the vanilla trait title (e.g., "Status_massive_Title") |
 | `descText` | string | The text key for the vanilla trait description (e.g., "Status_massive_Text") |
@@ -102,7 +103,7 @@ Adds a custom trait that will be displayed alongside the vanilla trait. The trai
 
 **Note\***: Exactly one of `func`, `pilotSkill` and `pawnType` must be specified. If `func` is specified, `pilotSkill` and `pawnType` will be ignored. Likewise, if `pilotSkill` is specified, `pawnType` will be ignored.
 
-If `func` is specified, the custom trait will be applied to a pawn if the function provided returns `true` for a pawn. The function will be called on every UI update. `func` has the following signature: `func(trait, pawn, loc)` where trait is the trait table of the trait being analyzed and `pawn` is the pawn being checked.
+If `func` is specified, the custom trait will be applied to a pawn if the function provided returns `true` for a pawn. The function will be called on every UI update. Signature: `func(trait, pawn)` where trait is the trait table of the trait being analyzed and `pawn` is the pawn being checked.
 
 If `pilotSkill` is specified, the custom trait will be applied to any pawn that has a pilot with this pilot skill.
 
@@ -136,7 +137,7 @@ traitReplace:add({
 
 ### `addStateful`
 
- Argument name | Type | Description |
+| Argument name | Type | Description |
 |---------------|------|-------------|
 | `statefulTrait` | table | A stateful trait definition with multiple visual states |
 
