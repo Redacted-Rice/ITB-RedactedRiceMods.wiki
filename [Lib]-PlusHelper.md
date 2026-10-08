@@ -66,7 +66,7 @@ constraints = {
 |---------------|------|-------------|
 | `phase` | number | A `DamageModifierLib.PHASE_*` value (or already-aligned `WeaponPreview.STATE_*` number) |
 
-Maps `DamageModifierLib.PHASE_*` values to `WeaponPreview.STATE_*`. Numeric phases already aligned with `STATE_*` are passed through. Unknown values log a warning and return `STATE_NONE`.
+Maps `DamageModifierLib.PHASE_*` values to `WeaponPreview.STATE_*`. Any unmatched number is passed through unchanged (phases are numeric aligned with `STATE_*`). Non number values log a warning and return `STATE_NONE`.
 
 Example:
 ```lua
